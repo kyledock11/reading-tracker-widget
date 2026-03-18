@@ -166,11 +166,78 @@
     .book-card {
       background: var(--card-bg);
       border-radius: 6px;
-      padding: 0.75rem 1rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.35rem;
       opacity: 0;
       transform: translateY(6px);
       animation: fadeInUp 0.3s ease forwards;
+      overflow: hidden;
+    }
+
+    .book-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .book-card-header:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .book-caret {
+      flex-shrink: 0;
+      width: 12px;
+      height: 12px;
+      color: #4a4640;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .book-card.expanded .book-caret {
+      transform: rotate(90deg);
+      color: #8a857e;
+    }
+
+    .book-card-preview-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-card-preview-author {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .book-card-preview-pct {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      font-size: 0.6rem;
+      color: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    .book-card-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease;
+    }
+
+    .book-card.expanded .book-card-body {
+      max-height: 600px;
+    }
+
+    .book-card-body-inner {
+      padding: 0.25rem 0.75rem 0.65rem 2rem;
     }
 
     @keyframes fadeInUp {
@@ -624,56 +691,67 @@
       card.style.animationDelay = delay + 'ms';
 
       const pct = book.totalPages > 0 ? Math.min(100, Math.round((book.currentPage / book.totalPages) * 100)) : 0;
+      const caretSVG = '<svg class="book-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="4.5 3 7.5 6 4.5 9"/></svg>';
 
       card.innerHTML = `
-        <div class="book-header">
-          <div class="book-meta">
-            <div class="book-title">${escHtml(book.title)}</div>
-            ${book.author ? `<div class="book-author">${escHtml(book.author)}</div>` : ''}
-          </div>
-          <div class="book-actions">
-            <span class="status-badge" data-status="${book.status}">${STATUS_LABELS[book.status]}</span>
-            <button class="btn-delete" title="Remove">✕</button>
-          </div>
+        <div class="book-card-header">
+          ${caretSVG}
+          <span class="book-card-preview-title">${escHtml(book.title)}</span>
+          ${book.author ? `<span class="book-card-preview-author">${escHtml(book.author)}</span>` : ''}
+          <span class="status-badge" data-status="${book.status}">${STATUS_LABELS[book.status]}</span>
+          ${book.totalPages > 0 ? `<span class="book-card-preview-pct">${pct}%</span>` : ''}
         </div>
 
-        ${book.totalPages > 0 ? `
-        <div class="progress-section">
-          <div class="progress-bar-track">
-            <div class="progress-bar-fill" style="width: ${pct}%"></div>
-          </div>
-          <div class="progress-text">${book.currentPage} / ${book.totalPages} pages · ${pct}%</div>
-        </div>
-        ` : ''}
-
-        ${book.status === 'reading' && book.totalPages > 0 ? `
-        <div class="update-row">
-          <input class="input-field input-pages-update" type="number" min="0" max="${book.totalPages}" value="${book.currentPage}" placeholder="Current page" />
-          <button class="btn-update">Update</button>
-        </div>
-        ` : ''}
-
-        <div class="notes-toggle">
-          <span class="notes-caret${book._notesOpen ? ' open' : ''}">&#9658;</span>
-          <span class="notes-toggle-label">Notes${book.notes && book.notes.length > 0 ? ' (' + book.notes.length + ')' : ''}</span>
-        </div>
-
-        <div class="notes-body${book._notesOpen ? ' open' : ''}">
-          <textarea class="notes-textarea" placeholder="Add a note or highlight..."></textarea>
-          <button class="btn-save-note">Save Note</button>
-          <div class="saved-notes">
-            ${(book.notes || []).slice().reverse().map(n => `
-              <div class="saved-note">
-                <div class="saved-note-text">${escHtml(n.text)}</div>
-                <div class="saved-note-time">${formatDate(n.at)}</div>
+        <div class="book-card-body">
+          <div class="book-card-body-inner">
+            ${book.totalPages > 0 ? `
+            <div class="progress-section">
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" style="width: ${pct}%"></div>
               </div>
-            `).join('')}
+              <div class="progress-text">${book.currentPage} / ${book.totalPages} pages · ${pct}%</div>
+            </div>
+            ` : ''}
+
+            ${book.status === 'reading' && book.totalPages > 0 ? `
+            <div class="update-row">
+              <input class="input-field input-pages-update" type="number" min="0" max="${book.totalPages}" value="${book.currentPage}" placeholder="Current page" />
+              <button class="btn-update">Update</button>
+            </div>
+            ` : ''}
+
+            <div class="notes-toggle">
+              <span class="notes-caret${book._notesOpen ? ' open' : ''}">&#9658;</span>
+              <span class="notes-toggle-label">Notes${book.notes && book.notes.length > 0 ? ' (' + book.notes.length + ')' : ''}</span>
+            </div>
+
+            <div class="notes-body${book._notesOpen ? ' open' : ''}">
+              <textarea class="notes-textarea" placeholder="Add a note or highlight..."></textarea>
+              <button class="btn-save-note">Save Note</button>
+              <div class="saved-notes">
+                ${(book.notes || []).slice().reverse().map(n => `
+                  <div class="saved-note">
+                    <div class="saved-note-text">${escHtml(n.text)}</div>
+                    <div class="saved-note-time">${formatDate(n.at)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <button class="btn-delete" title="Remove" style="margin-top:0.5rem">Remove book</button>
           </div>
         </div>
       `;
 
+      // Header click to expand/collapse
+      card.querySelector('.book-card-header').addEventListener('click', (e) => {
+        if (e.target.closest('.status-badge')) return;
+        card.classList.toggle('expanded');
+      });
+
       // Status toggle
-      card.querySelector('.status-badge').addEventListener('click', () => {
+      card.querySelector('.status-badge').addEventListener('click', (e) => {
+        e.stopPropagation();
         const books = loadData();
         const b = books.find(x => x.id === book.id);
         if (!b) return;
